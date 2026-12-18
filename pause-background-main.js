@@ -7,7 +7,7 @@
 // window.postMessage.
 
 (() => {
-  const VERSION = "1.5.0";
+  const VERSION = "1.6.0";
   const DEFAULTS = {
     enabled: true,
     blockBackground: true,
@@ -19,6 +19,12 @@
   const GESTURE_EVENTS = ["pointerdown", "mousedown", "touchstart", "keydown"];
 
   let settings = { ...DEFAULTS };
+
+  // Browser tab-model state from the service worker (sender.tab.active). This
+  // is more reliable than document.visibilityState, which CEF-based browsers
+  // such as Radian do not always update for background tabs.
+  let tabStateKnown = false;
+  let tabActive = document.visibilityState !== "hidden";
 
   // A tab that is hidden before it ever visibly played something was opened in
   // the background (cmd+click, middle click, "Open in new tab").
@@ -43,7 +49,28 @@
   }
 
   function isHidden() {
-    return document.visibilityState === "hidden";
+    if (document.visibilityState === "hidden") return true;
+    if (tabStateKnown) return !tabActive;
+    return false;
+  }
+
+  function setTabActive(active, initial) {
+    const wasHidden = isHidden();
+    tabActive = !!active;
+    tabStateKnown = true;
+    const nowHidden = isHidden();
+
+    if (initial) {
+      if (nowHidden && !playedWhileVisible) everHiddenBeforePlayback = true;
+      return;
+    }
+    if (nowHidden) {
+      if (!playedWhileVisible) everHiddenBeforePlayback = true;
+      becameVisibleAt = -Infinity;
+      if (settings.enabled && settings.pauseOnLeave) pauseAll();
+    } else if (wasHidden) {
+      becameVisibleAt = performance.now();
+    }
   }
 
   function hasActivation() {
@@ -140,11 +167,11 @@
   );
 
   document.addEventListener("visibilitychange", () => {
-    if (isHidden()) {
+    if (document.visibilityState === "hidden") {
       if (!playedWhileVisible) everHiddenBeforePlayback = true;
       becameVisibleAt = -Infinity;
       if (settings.enabled && settings.pauseOnLeave) pauseAll();
-    } else {
+    } else if (!tabStateKnown || tabActive) {
       becameVisibleAt = performance.now();
     }
   });
@@ -172,6 +199,11 @@
     if (data.type === "settings" && data.settings) {
       settings = { ...DEFAULTS, ...data.settings };
       if (settings.enabled && settings.pauseOnLeave && isHidden()) pauseAll();
+      return;
+    }
+
+    if (data.type === "tab-state") {
+      setTabActive(!!data.active, !!data.initial);
       return;
     }
 

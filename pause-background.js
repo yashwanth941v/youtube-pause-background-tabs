@@ -60,7 +60,22 @@
     });
   }
 
+  function askTabState() {
+    if (window.top !== window) return;
+    try {
+      chrome.runtime.sendMessage({ type: "ytbg:hello" }, (response) => {
+        if (chrome.runtime.lastError) return;
+        if (response && typeof response.active === "boolean") {
+          sendToMain({ type: "tab-state", active: response.active, initial: true });
+        }
+      });
+    } catch (_) {
+      /* extension context invalidated */
+    }
+  }
+
   pushSettings();
+  askTabState();
   setTimeout(pushSettings, 0);
   window.addEventListener("load", pushSettings);
 
@@ -70,6 +85,10 @@
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || typeof message.type !== "string") return;
+    if (message.type === "ytbg:tab-active") {
+      sendToMain({ type: "tab-state", active: !!message.active, initial: false });
+      return;
+    }
     if (message.type === "ytbg:status") {
       sendToMain({ type: "query" }).then(sendResponse);
       return true;

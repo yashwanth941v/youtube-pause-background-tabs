@@ -30,16 +30,18 @@ with cmd+click from a feed or search result.
 
 ## Files
 
-- `manifest.json` - MV3 manifest, version 1.5.0
+- `manifest.json` - MV3 manifest, version 1.6.0
 - `pause-background-main.js` - runs in the page's MAIN world at document_start,
   before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
   blocked playback never starts. Relays state over `window.postMessage`.
 - `pause-background.js` - isolated-world content script. Reads
   `chrome.storage.local` settings and relays popup messages to the main-world
   script.
-- `background.js` - MV3 service worker. When one YouTube tab starts playing it
-  tells the other YouTube tabs to pause (they only do so if "Pause other
-  YouTube tabs" is on).
+- `background.js` - MV3 service worker. Tracks foreground/background tab state
+  from the browser tab model (`sender.tab.active`, `tabs.onActivated`) so
+  blocking works in browsers such as Radian where `document.visibilityState`
+  does not update for background tabs. Also relays the playing event to other
+  YouTube tabs so they pause (when "Pause other YouTube tabs" is on).
 - `popup.html`, `popup.js`, `icons/` - toolbar UI.
 - `../helium-pause-background-youtube.crx` - packed build
 - `../helium-pause-background-youtube.pem` - signing key (keep it; same key =
@@ -80,7 +82,7 @@ memory.
 ## How to tell it is working
 
 Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.5.0"`. From the console:
+`data-ytbg-version="1.6.0"`. From the console:
 
 ```
 const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))
