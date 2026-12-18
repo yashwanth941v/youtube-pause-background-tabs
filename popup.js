@@ -2,6 +2,7 @@ const DEFAULTS = {
   enabled: true,
   blockBackground: true,
   blockResumeOnSwitch: true,
+  pauseOtherTabs: true,
   pauseOnLeave: false,
 };
 

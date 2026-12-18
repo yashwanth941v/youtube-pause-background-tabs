@@ -9,6 +9,7 @@
     enabled: true,
     blockBackground: true,
     blockResumeOnSwitch: true,
+    pauseOtherTabs: true,
     pauseOnLeave: false,
   };
 
@@ -35,7 +36,17 @@
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;
     const data = event.data;
-    if (!data || data.source !== "ytbg-main" || !data.id) return;
+    if (!data || data.source !== "ytbg-main") return;
+    if (data.type === "playing") {
+      if (window.top !== window) return;
+      try {
+        chrome.runtime.sendMessage({ type: "ytbg:tab-playing" }).catch(() => {});
+      } catch (_) {
+        /* extension context invalidated */
+      }
+      return;
+    }
+    if (!data.id) return;
     const done = pending.get(data.id);
     if (done) {
       pending.delete(data.id);
@@ -70,6 +81,10 @@
     if (message.type === "ytbg:play") {
       sendToMain({ type: "play" }).then(sendResponse);
       return true;
+    }
+    if (message.type === "ytbg:pause-other") {
+      sendToMain({ type: "pause-other" });
+      return;
     }
   });
 })();

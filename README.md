@@ -17,22 +17,29 @@ with cmd+click from a feed or search result.
   switch).
 - Pressing play, space, or clicking the page marks the tab as user-driven, so
   normal playback works from then on.
+- When a YouTube tab starts playing, pauses every other YouTube tab
+  ("Pause other YouTube tabs", on by default). Controlled by a small service
+  worker that relays the playing event to the other YouTube tabs.
 - Does not touch `music.youtube.com`, so background music keeps working.
 - Toolbar popup shows the live state of the current YouTube tab and has a
-  Play / Pause button, plus three switches:
+  Play / Pause button, plus four switches:
   - Block autoplay in background tabs
   - Block autoplay when switching tabs
+  - Pause other YouTube tabs (on by default)
   - Pause when I leave a tab (off by default)
 
 ## Files
 
-- `manifest.json` - MV3 manifest, version 1.4.1
+- `manifest.json` - MV3 manifest, version 1.5.0
 - `pause-background-main.js` - runs in the page's MAIN world at document_start,
   before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
   blocked playback never starts. Relays state over `window.postMessage`.
 - `pause-background.js` - isolated-world content script. Reads
   `chrome.storage.local` settings and relays popup messages to the main-world
   script.
+- `background.js` - MV3 service worker. When one YouTube tab starts playing it
+  tells the other YouTube tabs to pause (they only do so if "Pause other
+  YouTube tabs" is on).
 - `popup.html`, `popup.js`, `icons/` - toolbar UI.
 - `../helium-pause-background-youtube.crx` - packed build
 - `../helium-pause-background-youtube.pem` - signing key (keep it; same key =
@@ -56,6 +63,12 @@ Menu bar: `Extensions` -> `Add Extension...`, pick
 installed copy, remove the old one (or reload it if installed unpacked) and add
 the new crx again.
 
+If you loaded the unpacked folder in Radian, Radian keeps the manifest it saw at
+load time. After pulling or editing files, open `Extensions` -> `Manage
+Extensions` and press Reload on the extension card (or restart Radian);
+otherwise an old manifest without `world: "MAIN"` or `background.js` stays in
+memory.
+
 ## Rebuild the crx
 
 ```
@@ -67,7 +80,7 @@ the new crx again.
 ## How to tell it is working
 
 Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.4.1"`. From the console:
+`data-ytbg-version="1.5.0"`. From the console:
 
 ```
 const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))

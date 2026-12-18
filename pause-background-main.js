@@ -7,11 +7,12 @@
 // window.postMessage.
 
 (() => {
-  const VERSION = "1.4.1";
+  const VERSION = "1.5.0";
   const DEFAULTS = {
     enabled: true,
     blockBackground: true,
     blockResumeOnSwitch: true,
+    pauseOtherTabs: true,
     pauseOnLeave: false,
   };
   const RESUME_WINDOW_MS = 6000;
@@ -68,6 +69,13 @@
     for (const el of document.querySelectorAll("video, audio")) pauseElement(el);
   }
 
+  function notifyTabPlaying() {
+    if (!settings.enabled || !settings.pauseOtherTabs) return;
+    if (isHidden()) return;
+    if (window.top !== window) return;
+    window.postMessage({ source: "ytbg-main", type: "playing" }, "*");
+  }
+
   function shouldBlock() {
     if (!settings.enabled) return false;
     if (isHidden()) {
@@ -111,6 +119,22 @@
       if (el instanceof HTMLMediaElement && !el.paused && shouldBlock()) {
         pauseElement(el);
       }
+    },
+    true
+  );
+
+  // Playback actually began. If this tab is visible and the user has enabled
+  // it, tell the service worker to pause every other YouTube tab.
+  document.addEventListener(
+    "playing",
+    (event) => {
+      const el = event.target;
+      if (!(el instanceof HTMLMediaElement) || el.paused) return;
+      if (shouldBlock()) {
+        pauseElement(el);
+        return;
+      }
+      notifyTabPlaying();
     },
     true
   );
@@ -160,6 +184,9 @@
       reply(describe());
     } else if (data.type === "pause") {
       pauseAll();
+      reply(describe());
+    } else if (data.type === "pause-other") {
+      if (settings.enabled && settings.pauseOtherTabs) pauseAll();
       reply(describe());
     } else if (data.type === "play") {
       userGestured = true;
