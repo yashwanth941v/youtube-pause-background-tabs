@@ -1,0 +1,75 @@
+// Isolated-world half of the extension (content script).
+//
+// Gives this content script access to chrome.storage and chrome.runtime for the
+// popup, and relays those to the main-world script (pause-background-main.js)
+// over window.postMessage.
+
+(() => {
+  const DEFAULTS = {
+    enabled: true,
+    blockBackground: true,
+    blockResumeOnSwitch: true,
+    pauseOnLeave: false,
+  };
+
+  let seq = 0;
+  const pending = new Map();
+
+  function sendToMain(message) {
+    return new Promise((resolve) => {
+      const id = ++seq;
+      const timer = setTimeout(() => {
+        if (pending.has(id)) {
+          pending.delete(id);
+          resolve(null);
+        }
+      }, 800);
+      pending.set(id, (status) => {
+        clearTimeout(timer);
+        resolve(status);
+      });
+      window.postMessage({ source: "ytbg-bridge", id, ...message }, "*");
+    });
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window) return;
+    const data = event.data;
+    if (!data || data.source !== "ytbg-main" || !data.id) return;
+    const done = pending.get(data.id);
+    if (done) {
+      pending.delete(data.id);
+      done(data.status);
+    }
+  });
+
+  function pushSettings() {
+    chrome.storage.local.get(DEFAULTS, (stored) => {
+      sendToMain({ type: "settings", settings: { ...DEFAULTS, ...stored } });
+    });
+  }
+
+  pushSettings();
+  setTimeout(pushSettings, 0);
+  window.addEventListener("load", pushSettings);
+
+  chrome.storage.onChanged.addListener((_changes, area) => {
+    if (area === "local") pushSettings();
+  });
+
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!message || typeof message.type !== "string") return;
+    if (message.type === "ytbg:status") {
+      sendToMain({ type: "query" }).then(sendResponse);
+      return true;
+    }
+    if (message.type === "ytbg:pause") {
+      sendToMain({ type: "pause" }).then(sendResponse);
+      return true;
+    }
+    if (message.type === "ytbg:play") {
+      sendToMain({ type: "play" }).then(sendResponse);
+      return true;
+    }
+  });
+})();

@@ -1,0 +1,78 @@
+# Pause YouTube in background tabs
+
+A small Helium / Chromium extension for one thing: YouTube should never start
+playing on its own in a tab you did not ask to play, especially tabs you open
+with cmd+click from a feed or search result.
+
+## What it does
+
+- Blocks `play()` before playback starts. Nothing plays for even a fraction of a
+  second: the play call is rejected the same way Chromium's own autoplay blocker
+  rejects it, so YouTube simply stays paused.
+- Recognises tabs opened in the background (hidden before they ever played).
+  Those stay paused until you actually click or press a key on the page,
+  even if you switch to the tab a minute later.
+- Also blocks playback that starts within 6 seconds of switching to a tab
+  without any gesture from you (covers YouTube resuming by itself on tab
+  switch).
+- Pressing play, space, or clicking the page marks the tab as user-driven, so
+  normal playback works from then on.
+- Does not touch `music.youtube.com`, so background music keeps working.
+- Toolbar popup shows the live state of the current YouTube tab and has a
+  Play / Pause button, plus three switches:
+  - Block autoplay in background tabs
+  - Block autoplay when switching tabs
+  - Pause when I leave a tab (off by default)
+
+## Files
+
+- `manifest.json` - MV3 manifest, version 1.4.1
+- `pause-background-main.js` - runs in the page's MAIN world at document_start,
+  before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
+  blocked playback never starts. Relays state over `window.postMessage`.
+- `pause-background.js` - isolated-world content script. Reads
+  `chrome.storage.local` settings and relays popup messages to the main-world
+  script.
+- `popup.html`, `popup.js`, `icons/` - toolbar UI.
+- `../helium-pause-background-youtube.crx` - packed build
+- `../helium-pause-background-youtube.pem` - signing key (keep it; same key =
+  same extension ID `fdicfnaccpcbhjmcgkkdnjoeaegnocpb`)
+
+## Install / update
+
+### Helium (already installed as an external extension)
+
+Helium loads it from `~/Library/Application Support/net.imput.helium/External Extensions/fdicfnaccpcbhjmcgkkdnjoeaegnocpb.json`.
+When a new crx is packed with a higher version, launch Helium again (a normal
+restart applies the update).
+
+Or by hand: open `helium://extensions`, turn on Developer mode, Load unpacked,
+pick this folder.
+
+### Radian
+
+Menu bar: `Extensions` -> `Add Extension...`, pick
+`~/Developer/helium-pause-background-youtube.crx`. To update an already
+installed copy, remove the old one (or reload it if installed unpacked) and add
+the new crx again.
+
+## Rebuild the crx
+
+```
+/Applications/Helium.app/Contents/MacOS/Helium \
+  --pack-extension=/Users/yashwanth941v/Developer/helium-pause-background-youtube \
+  --pack-extension-key=/Users/yashwanth941v/Developer/helium-pause-background-youtube.pem
+```
+
+## How to tell it is working
+
+Open a YouTube video tab; in DevTools the `<html>` element has
+`data-ytbg-version="1.4.1"`. From the console:
+
+```
+const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))
+```
+
+With blocking active it rejects with
+`NotAllowedError: Autoplay is paused until you interact with the page` and the
+video never plays. Clicking the play button afterwards plays normally.
