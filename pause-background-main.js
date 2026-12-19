@@ -7,7 +7,7 @@
 // window.postMessage.
 
 (() => {
-  const VERSION = "1.6.0";
+  const VERSION = "1.7.0";
   const DEFAULTS = {
     enabled: true,
     blockBackground: true,
@@ -54,13 +54,14 @@
     return false;
   }
 
-  function setTabActive(active, initial) {
+  function setTabActive(active, initial, openedInBackground) {
     const wasHidden = isHidden();
     tabActive = !!active;
     tabStateKnown = true;
     const nowHidden = isHidden();
 
     if (initial) {
+      if (openedInBackground) everHiddenBeforePlayback = true;
       if (nowHidden && !playedWhileVisible) everHiddenBeforePlayback = true;
       return;
     }
@@ -203,7 +204,7 @@
     }
 
     if (data.type === "tab-state") {
-      setTabActive(!!data.active, !!data.initial);
+      setTabActive(!!data.active, !!data.initial, !!data.openedInBackground);
       return;
     }
 

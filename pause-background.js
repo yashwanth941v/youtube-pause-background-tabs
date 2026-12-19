@@ -66,7 +66,12 @@
       chrome.runtime.sendMessage({ type: "ytbg:hello" }, (response) => {
         if (chrome.runtime.lastError) return;
         if (response && typeof response.active === "boolean") {
-          sendToMain({ type: "tab-state", active: response.active, initial: true });
+          sendToMain({
+            type: "tab-state",
+            active: response.active,
+            openedInBackground: !!response.openedInBackground,
+            initial: true,
+          });
         }
       });
     } catch (_) {

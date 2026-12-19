@@ -30,7 +30,7 @@ with cmd+click from a feed or search result.
 
 ## Files
 
-- `manifest.json` - MV3 manifest, version 1.6.0
+- `manifest.json` - MV3 manifest, version 1.7.0
 - `pause-background-main.js` - runs in the page's MAIN world at document_start,
   before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
   blocked playback never starts. Relays state over `window.postMessage`.
@@ -40,8 +40,11 @@ with cmd+click from a feed or search result.
 - `background.js` - MV3 service worker. Tracks foreground/background tab state
   from the browser tab model (`sender.tab.active`, `tabs.onActivated`) so
   blocking works in browsers such as Radian where `document.visibilityState`
-  does not update for background tabs. Also relays the playing event to other
-  YouTube tabs so they pause (when "Pause other YouTube tabs" is on).
+  does not update for background tabs. Also detects tabs restored lazily at
+  startup (and lazy tabs loaded by clicking them in the tab strip via
+  `webNavigation.onBeforeNavigate` right after `tabs.onActivated`), so they do
+  not autoplay either. Relays the playing event to other YouTube tabs so they
+  pause (when "Pause other YouTube tabs" is on).
 - `popup.html`, `popup.js`, `icons/` - toolbar UI.
 - `../helium-pause-background-youtube.crx` - packed build
 - `../helium-pause-background-youtube.pem` - signing key (keep it; same key =
@@ -82,7 +85,7 @@ memory.
 ## How to tell it is working
 
 Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.6.0"`. From the console:
+`data-ytbg-version="1.7.0"`. From the console:
 
 ```
 const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))
