@@ -30,7 +30,7 @@ with cmd+click from a feed or search result.
 
 ## Files
 
-- `manifest.json` - MV3 manifest, version 1.8.1
+- `manifest.json` - MV3 manifest, version 1.8.2
 - `pause-background-main.js` - runs in the page's MAIN world at document_start,
   before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
   blocked playback never starts. Relays state over `window.postMessage`.
@@ -85,7 +85,7 @@ memory.
 ## How to tell it is working
 
 Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.8.1"`. From the console:
+`data-ytbg-version="1.8.2"`. From the console:
 
 ```
 const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))
