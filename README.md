@@ -21,16 +21,16 @@ with cmd+click from a feed or search result.
   ("Pause other YouTube tabs", on by default). Controlled by a small service
   worker that relays the playing event to the other YouTube tabs.
 - Does not touch `music.youtube.com`, so background music keeps working.
-- Toolbar popup shows the live state of the current YouTube tab and has a
-  Play / Pause button, plus four switches:
-  - Block autoplay in background tabs
-  - Block autoplay when switching tabs
-  - Pause other YouTube tabs (on by default)
-  - Pause when I leave a tab (off by default)
+- Minimal toolbar popup with a master switch and three toggles:
+  - Block autoplay (background tabs + tab-switch resume)
+  - Pause other tabs when one plays (on by default)
+  - Pause when I leave (off by default)
+- Icon: SF Symbol `pause.fill` as a liquid-glass layer in Icon Composer
+  (`icon/AppIcon.icon`), exported with `ictool`.
 
 ## Files
 
-- `manifest.json` - MV3 manifest, version 1.7.0
+- `manifest.json` - MV3 manifest, version 1.8.0
 - `pause-background-main.js` - runs in the page's MAIN world at document_start,
   before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
   blocked playback never starts. Relays state over `window.postMessage`.
@@ -85,7 +85,7 @@ memory.
 ## How to tell it is working
 
 Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.7.0"`. From the console:
+`data-ytbg-version="1.8.0"`. From the console:
 
 ```
 const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))

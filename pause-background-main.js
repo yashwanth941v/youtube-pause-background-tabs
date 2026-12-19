@@ -7,11 +7,10 @@
 // window.postMessage.
 
 (() => {
-  const VERSION = "1.7.0";
+  const VERSION = "1.8.0";
   const DEFAULTS = {
     enabled: true,
-    blockBackground: true,
-    blockResumeOnSwitch: true,
+    blockAutoplay: true,
     pauseOtherTabs: true,
     pauseOnLeave: false,
   };
@@ -110,16 +109,14 @@
       // Nobody can see the tab. A user who started something keeps it only when
       // "pause when I leave a tab" is off; a background-loaded tab never starts.
       if (userGestured) return !!settings.pauseOnLeave;
-      return !!(settings.blockBackground || settings.pauseOnLeave);
+      return !!(settings.blockAutoplay || settings.pauseOnLeave);
     }
     if (userGestured) return false;
-    if (settings.blockBackground && everHiddenBeforePlayback) return true;
-    if (
-      settings.blockResumeOnSwitch &&
-      performance.now() - becameVisibleAt < RESUME_WINDOW_MS &&
-      !hasActivation()
-    ) {
-      return true;
+    if (settings.blockAutoplay) {
+      if (everHiddenBeforePlayback) return true;
+      if (performance.now() - becameVisibleAt < RESUME_WINDOW_MS && !hasActivation()) {
+        return true;
+      }
     }
     return false;
   }

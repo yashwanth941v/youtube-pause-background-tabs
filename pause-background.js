@@ -7,8 +7,7 @@
 (() => {
   const DEFAULTS = {
     enabled: true,
-    blockBackground: true,
-    blockResumeOnSwitch: true,
+    blockAutoplay: true,
     pauseOtherTabs: true,
     pauseOnLeave: false,
   };
