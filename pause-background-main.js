@@ -7,7 +7,7 @@
 // window.postMessage.
 
 (() => {
-  const VERSION = "1.8.0";
+  const VERSION = "1.8.1";
   const DEFAULTS = {
     enabled: true,
     blockAutoplay: true,
