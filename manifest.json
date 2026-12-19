@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pause YouTube in background tabs",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "description": "Stops YouTube from starting playback in tabs you did not ask to play: tabs opened in the background, and YouTube resuming on its own when you switch to a tab. Pressing play yourself always works.",
   "icons": {
     "16": "icons/icon16.png",
