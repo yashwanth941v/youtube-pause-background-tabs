@@ -1,104 +1,82 @@
 # Pause YouTube in background tabs
 
-A small Helium / Chromium extension for one thing: YouTube should never start
-playing on its own in a tab you did not ask to play, especially tabs you open
-with cmd+click from a feed or search result.
+Keeps YouTube from playing on its own in tabs you did not ask to play.
 
-## What it does
+Helium, Chrome, Chromium, and Radian. Manifest V3, no build step.
 
-- Blocks `play()` before playback starts. Nothing plays for even a fraction of a
-  second: the play call is rejected the same way Chromium's own autoplay blocker
-  rejects it, so YouTube simply stays paused.
-- Recognises tabs opened in the background (hidden before they ever played).
-  Those stay paused until you actually click or press a key on the page,
-  even if you switch to the tab a minute later.
-- Also blocks playback that starts within 6 seconds of switching to a tab
-  without any gesture from you (covers YouTube resuming by itself on tab
-  switch).
-- Pressing play, space, or clicking the page marks the tab as user-driven, so
-  normal playback works from then on.
-- When a YouTube tab starts playing, pauses every other YouTube tab
-  ("Pause other YouTube tabs", on by default). Controlled by a small service
-  worker that relays the playing event to the other YouTube tabs.
-- Does not touch `music.youtube.com`, so background music keeps working.
-- Shows the paused preview thumbnail at the video's own aspect ratio
-  (`background-size: contain`) instead of cropping it to fill a player wider
-  than 16:9 (theater mode / ultrawide), so the preview matches the playing
-  video's letterboxed frame. Turns off with the master switch.
-- Minimal toolbar popup with a master switch and three toggles:
-  - Block autoplay (background tabs + tab-switch resume)
-  - Pause other tabs when one plays (on by default)
-  - Pause when I leave (off by default)
-- Icon: SF Symbol `pause.fill` as a liquid-glass layer in Icon Composer
-  (`icon/AppIcon.icon`), exported with `ictool`.
+<div align="center">
 
-## Files
+<br>
 
-- `manifest.json` - MV3 manifest, version 1.8.4
-- `pause-background-main.js` - runs in the page's MAIN world at document_start,
-  before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
-  blocked playback never starts. Relays state over `window.postMessage`.
-- `pause-background.js` - isolated-world content script. Reads
-  `chrome.storage.local` settings and relays popup messages to the main-world
-  script. Also mirrors the master switch onto `<html data-ytbg-off>` for the
-  preview CSS.
-- `preview-fit.css` - content stylesheet. Makes
-  `#movie_player .ytp-cued-thumbnail-overlay-image` use `background-size:
-  contain` so the cued preview is letterboxed like the playing video.
-- `background.js` - MV3 service worker. Tracks foreground/background tab state
-  from the browser tab model (`sender.tab.active`, `tabs.onActivated`) so
-  blocking works in browsers such as Radian where `document.visibilityState`
-  does not update for background tabs. Also detects tabs restored lazily at
-  startup (and lazy tabs loaded by clicking them in the tab strip via
-  `webNavigation.onBeforeNavigate` right after `tabs.onActivated`), so they do
-  not autoplay either. Relays the playing event to other YouTube tabs so they
-  pause (when "Pause other YouTube tabs" is on).
-- `popup.html`, `popup.js`, `icons/` - toolbar UI.
-- `../helium-pause-background-youtube.crx` - packed build
-- `../helium-pause-background-youtube.pem` - signing key (keep it; same key =
-  same extension ID `fdicfnaccpcbhjmcgkkdnjoeaegnocpb`)
+<img src="icons/icon128.png" alt="" width="128" height="128" />
 
-## Install / update
+<h2>Pause YouTube in background tabs</h2>
 
-### Helium (already installed as an external extension)
+Background tabs stay quiet until you press play.
 
-Helium loads it from `~/Library/Application Support/net.imput.helium/External Extensions/fdicfnaccpcbhjmcgkkdnjoeaegnocpb.json`.
-When a new crx is packed with a higher version, launch Helium again (a normal
-restart applies the update).
+</div>
 
-Or by hand: open `helium://extensions`, turn on Developer mode, Load unpacked,
-pick this folder.
+## Install
+
+### Helium, Chrome, or Chromium (unpacked)
+
+1. Clone the repo:
+
+   ```sh
+   git clone https://github.com/yashwanth941v/youtube-pause-background-tabs.git
+   ```
+
+2. Open `helium://extensions` (or `chrome://extensions` / `chromium://extensions`).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and choose the cloned folder.
+5. Optional: pin the extension from the toolbar's puzzle menu.
 
 ### Radian
 
-Menu bar: `Extensions` -> `Add Extension...`, pick
-`~/Developer/helium-pause-background-youtube.crx`. To update an already
-installed copy, remove the old one (or reload it if installed unpacked) and add
-the new crx again.
+Radian menu bar: **Extensions > Add Extension...** and pick a packed `.crx` (see below), or load the folder unpacked under **Extensions > Manage Extensions** and press **Reload** after pulling changes.
 
-If you loaded the unpacked folder in Radian, Radian keeps the manifest it saw at
-load time. After pulling or editing files, open `Extensions` -> `Manage
-Extensions` and press Reload on the extension card (or restart Radian);
-otherwise an old manifest without `world: "MAIN"` or `background.js` stays in
-memory.
+### Pack a CRX (optional)
 
-## Rebuild the crx
-
-```
+```sh
 /Applications/Helium.app/Contents/MacOS/Helium \
-  --pack-extension=/Users/yashwanth941v/Developer/helium-pause-background-youtube \
-  --pack-extension-key=/Users/yashwanth941v/Developer/helium-pause-background-youtube.pem
+  --pack-extension="$PWD" \
+  --pack-extension-key="/path/to/key.pem"
 ```
 
-## How to tell it is working
+Omit `--pack-extension-key` on the first pack to generate a new `.pem`; reuse the same key to keep the extension ID stable across updates.
 
-Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.8.4"`. From the console:
+## For AI agents
 
-```
-const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))
-```
+Copy this prompt to your agent:
 
-With blocking active it rejects with
-`NotAllowedError: Autoplay is paused until you interact with the page` and the
-video never plays. Clicking the play button afterwards plays normally.
+> Install the "Pause YouTube in background tabs" extension from https://github.com/yashwanth941v/youtube-pause-background-tabs on this Mac. Follow `AGENTS.md` to clone the repo, load it unpacked in Helium (or my Chromium browser), and verify on YouTube that a background tab stays paused until I press play.
+
+Or point your agent at this repo and tell it to follow [`AGENTS.md`](AGENTS.md).
+
+## What it does
+
+- Blocks `play()` before playback starts, so YouTube never plays even briefly in a tab you did not start.
+- Keeps tabs opened in the background paused until you click or press a key on the page.
+- Blocks YouTube resuming by itself within 6 seconds of switching to a tab without a gesture.
+- Pressing play, space, or clicking the page allows normal playback from then on.
+- Pauses other YouTube tabs when one starts playing (**Pause other tabs when one plays**, on by default).
+- Leaves `music.youtube.com` untouched.
+- Shows the paused preview thumbnail at the video's own aspect ratio instead of cropping it in theater or ultrawide mode.
+- Runs locally with no telemetry.
+
+## Popup settings
+
+- **Enabled** (on)
+- **Block autoplay** (on)
+- **Pause other tabs when one plays** (on)
+- **Pause when I leave** (off)
+
+## Verify
+
+1. Open YouTube and cmd-click a video to open it in a background tab.
+2. Wait a few seconds and switch to it: it should still be paused until you press play.
+3. Optional DevTools check: `<html>` has a `data-ytbg-version` attribute matching the version in `manifest.json` (currently `1.8.4`), and `document.querySelector('video').play()` rejects with `NotAllowedError: Autoplay is paused until you interact with the page`.
+
+## Updating
+
+Pull the repo, then press **Reload** on the extension card in the extensions page (or restart the browser). In Radian, reload it under **Manage Extensions**; if an old manifest is cached, remove and re-add the extension.
