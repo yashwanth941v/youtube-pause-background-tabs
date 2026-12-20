@@ -1,0 +1,9 @@
+/* Keep the cued preview thumbnail at the video's own aspect ratio instead of
+   cropping it to fill a player that is wider than 16:9 (theater mode / wide
+   windows). Matches how the playing video is letterboxed by the player.
+   Disabled when the extension's master switch is off. */
+html:not([data-ytbg-off]) #movie_player .ytp-cued-thumbnail-overlay-image {
+  background-size: contain !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}

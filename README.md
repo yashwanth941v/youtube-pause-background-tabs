@@ -21,6 +21,10 @@ with cmd+click from a feed or search result.
   ("Pause other YouTube tabs", on by default). Controlled by a small service
   worker that relays the playing event to the other YouTube tabs.
 - Does not touch `music.youtube.com`, so background music keeps working.
+- Shows the paused preview thumbnail at the video's own aspect ratio
+  (`background-size: contain`) instead of cropping it to fill a player wider
+  than 16:9 (theater mode / ultrawide), so the preview matches the playing
+  video's letterboxed frame. Turns off with the master switch.
 - Minimal toolbar popup with a master switch and three toggles:
   - Block autoplay (background tabs + tab-switch resume)
   - Pause other tabs when one plays (on by default)
@@ -30,13 +34,17 @@ with cmd+click from a feed or search result.
 
 ## Files
 
-- `manifest.json` - MV3 manifest, version 1.8.3
+- `manifest.json` - MV3 manifest, version 1.8.4
 - `pause-background-main.js` - runs in the page's MAIN world at document_start,
   before YouTube's player code. Wraps `HTMLMediaElement.prototype.play()` so
   blocked playback never starts. Relays state over `window.postMessage`.
 - `pause-background.js` - isolated-world content script. Reads
   `chrome.storage.local` settings and relays popup messages to the main-world
-  script.
+  script. Also mirrors the master switch onto `<html data-ytbg-off>` for the
+  preview CSS.
+- `preview-fit.css` - content stylesheet. Makes
+  `#movie_player .ytp-cued-thumbnail-overlay-image` use `background-size:
+  contain` so the cued preview is letterboxed like the playing video.
 - `background.js` - MV3 service worker. Tracks foreground/background tab state
   from the browser tab model (`sender.tab.active`, `tabs.onActivated`) so
   blocking works in browsers such as Radian where `document.visibilityState`
@@ -85,7 +93,7 @@ memory.
 ## How to tell it is working
 
 Open a YouTube video tab; in DevTools the `<html>` element has
-`data-ytbg-version="1.8.3"`. From the console:
+`data-ytbg-version="1.8.4"`. From the console:
 
 ```
 const v = document.querySelector('video'); v.play().catch(e => console.log(e.name, e.message))

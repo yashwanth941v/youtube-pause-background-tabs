@@ -53,9 +53,18 @@
     }
   });
 
+  function applyPreviewFit(enabled) {
+    const root = document.documentElement;
+    if (!root) return;
+    if (enabled) root.removeAttribute("data-ytbg-off");
+    else root.setAttribute("data-ytbg-off", "");
+  }
+
   function pushSettings() {
     chrome.storage.local.get(DEFAULTS, (stored) => {
-      sendToMain({ type: "settings", settings: { ...DEFAULTS, ...stored } });
+      const settings = { ...DEFAULTS, ...stored };
+      applyPreviewFit(!!settings.enabled);
+      sendToMain({ type: "settings", settings });
     });
   }
 
@@ -81,6 +90,7 @@
   pushSettings();
   askTabState();
   setTimeout(pushSettings, 0);
+  document.addEventListener("DOMContentLoaded", pushSettings, { once: true });
   window.addEventListener("load", pushSettings);
 
   chrome.storage.onChanged.addListener((_changes, area) => {
